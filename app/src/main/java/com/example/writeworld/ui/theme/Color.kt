@@ -2,10 +2,17 @@ package com.example.writeworld.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Основная палитра
+val BackgroundColor = Color(0xFF081317)
+val CardColor = Color(0xFF122126)
+val AccentColor = Color(0xFF25A6B6)
+val AccentLightColor = Color(0xFF59C7D3)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Цвета текста
+val TextColor = Color(0xFFF2FBFC)
+val SecondaryTextColor = Color(0xFF9CB8BC)
+
+// Дополнительные цвета интерфейса
+val AvatarColor = Color(0xFF10252A)
+val CoverColor = Color(0xFF214148)
+val ProgressTrackColor = Color(0xFF31484B)

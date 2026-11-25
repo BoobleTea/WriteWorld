@@ -1,26 +1,41 @@
-
-package com.example.writeworld
+package com.example.writeworld.ui.create
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-
-private val CreateBackground = Color(0xFF081317)
-private val CreateAccent = Color(0xFF25A6B6)
-private val CreateText = Color(0xFFF2FBFC)
-private val CreateSecondary = Color(0xFF9CB8BC)
-
+import com.example.writeworld.ui.theme.AccentColor
+import com.example.writeworld.ui.theme.BackgroundColor
+import com.example.writeworld.ui.theme.SecondaryTextColor
+import com.example.writeworld.ui.theme.TextColor
 
 @Composable
 fun CreateStoryScreen(
@@ -51,7 +66,7 @@ fun CreateStoryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CreateBackground)
+            .background(BackgroundColor)
             .verticalScroll(rememberScrollState())
             .imePadding()
             .padding(20.dp),
@@ -62,13 +77,13 @@ fun CreateStoryScreen(
             text = "Новое произведение",
             fontSize = 27.sp,
             fontWeight = FontWeight.Bold,
-            color = CreateText
+            color = TextColor
         )
 
         Text(
             text = "Дайте своей истории начало",
             fontSize = 15.sp,
-            color = CreateSecondary
+            color = SecondaryTextColor
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -77,7 +92,7 @@ fun CreateStoryScreen(
             text = "Название",
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            color = CreateText
+            color = TextColor
         )
 
         OutlinedTextField(
@@ -97,7 +112,7 @@ fun CreateStoryScreen(
             text = "Тип произведения",
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            color = CreateText
+            color = TextColor
         )
 
         Column(
@@ -129,7 +144,7 @@ fun CreateStoryScreen(
             text = "Жанр",
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            color = CreateText
+            color = TextColor
         )
 
         Box {
@@ -168,7 +183,7 @@ fun CreateStoryScreen(
             text = "Описание",
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            color = CreateText
+            color = TextColor
         )
 
         OutlinedTextField(
@@ -194,8 +209,8 @@ fun CreateStoryScreen(
                 .height(54.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = CreateAccent,
-                contentColor = CreateBackground
+                containerColor = AccentColor,
+                contentColor = BackgroundColor
             )
         ) {
             Text(
@@ -208,7 +223,7 @@ fun CreateStoryScreen(
         if (state.resultMessage.isNotEmpty()) {
             Text(
                 text = state.resultMessage,
-                color = CreateAccent,
+                color = AccentColor,
                 fontSize = 14.sp
             )
         }
@@ -216,7 +231,7 @@ fun CreateStoryScreen(
         if (state.savedDraftCount > 0) {
             Text(
                 text = "Черновиков в памяти: ${state.savedDraftCount}",
-                color = CreateSecondary,
+                color = SecondaryTextColor,
                 fontSize = 13.sp
             )
         }
