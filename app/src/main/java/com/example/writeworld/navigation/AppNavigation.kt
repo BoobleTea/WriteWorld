@@ -1,44 +1,54 @@
 package com.example.writeworld.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import android.net.Uri
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.writeworld.data.AppContainer
 import com.example.writeworld.ui.components.PlaceholderScreen
 import com.example.writeworld.ui.create.CreateStoryScreen
 import com.example.writeworld.ui.create.CreateStoryViewModel
 import com.example.writeworld.ui.home.HomeScreen
+import com.example.writeworld.ui.search.SearchScreen
+import com.example.writeworld.ui.details.WorkDetailsScreen
+import com.example.writeworld.ui.reader.ReaderScreen
 import com.example.writeworld.ui.theme.BackgroundColor
+
+private const val DETAILS_ROUTE = "details/{workId}"
+
+private const val READER_ROUTE =
+    "reader/{workId}/{chapterIndex}"
 
 @Composable
 fun WriteWorldScreen() {
 
-    // Контроллер навигации
     val navController = rememberNavController()
 
-    // Общая ViewModel для создания произведений
     val storyViewModel: CreateStoryViewModel = viewModel()
 
-    // Текущий экран
+    val repository = AppContainer.workRepository
+
+    val works by repository.works.collectAsState()
+
     val navBackStackEntry by
     navController.currentBackStackEntryAsState()
 
     val currentRoute =
         navBackStackEntry?.destination?.route
+            ?: Screen.HOME.route
 
-    // Определяем активную кнопку нижнего меню
     val selectedTab = Screen.entries.indexOfFirst {
         it.route == currentRoute
-    }.coerceAtLeast(0)
+    }
 
     WriteWorldScaffold(
         selectedTab = selectedTab,
@@ -59,43 +69,104 @@ fun WriteWorldScreen() {
             }
         }
     ) {
-
         NavHost(
             navController = navController,
             startDestination = Screen.HOME.route,
             modifier = Modifier.fillMaxSize()
         ) {
 
-            // Главная
             composable(Screen.HOME.route) {
                 HomeScreen()
             }
 
-            // Библиотека
             composable(Screen.LIBRARY.route) {
                 PlaceholderScreen(
                     title = Screen.LIBRARY.title
                 )
             }
 
-            // Создание произведения
             composable(Screen.CREATE.route) {
                 CreateStoryScreen(
                     storyViewModel = storyViewModel
                 )
             }
 
-            // Поиск
+            // Новый экран поиска
             composable(Screen.SEARCH.route) {
-                PlaceholderScreen(
-                    title = Screen.SEARCH.title
+                SearchScreen(
+                    onWorkClick = { workId ->
+                        navController.navigate(
+                            "details/${Uri.encode(workId)}"
+                        )
+                    }
                 )
             }
 
-            // Профиль
             composable(Screen.PROFILE.route) {
                 PlaceholderScreen(
                     title = Screen.PROFILE.title
+                )
+            }
+
+            // Страница произведения
+            composable(
+                route = DETAILS_ROUTE,
+                arguments = listOf(
+                    navArgument("workId") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { entry ->
+
+                val workId = entry.arguments
+                    ?.getString("workId") ?: ""
+
+                val work = works.firstOrNull {
+                    it.id == workId
+                }
+
+                WorkDetailsScreen(
+                    work = work,
+                    onBack = {
+                        navController.popBackStack()
+                    },
+                    onRead = { chapterIndex ->
+                        navController.navigate(
+                            "reader/${Uri.encode(workId)}/$chapterIndex"
+                        )
+                    }
+                )
+            }
+
+            // Экран чтения
+            composable(
+                route = READER_ROUTE,
+                arguments = listOf(
+                    navArgument("workId") {
+                        type = NavType.StringType
+                    },
+                    navArgument("chapterIndex") {
+                        type = NavType.IntType
+                    }
+                )
+            ) { entry ->
+
+                val workId = entry.arguments
+                    ?.getString("workId") ?: ""
+
+                val chapterIndex = entry.arguments
+                    ?.getInt("chapterIndex") ?: 0
+
+                val work = works.firstOrNull {
+                    it.id == workId
+                }
+
+                ReaderScreen(
+                    work = work,
+                    initialChapter = chapterIndex,
+                    onBack = {
+                        navController.popBackStack()
+                    }
                 )
             }
         }
@@ -112,10 +183,13 @@ fun WriteWorldScaffold(
         containerColor = BackgroundColor,
 
         bottomBar = {
-            WriteWorldBottomBar(
-                selectedTab = selectedTab,
-                onTabSelected = onTabSelected
-            )
+            // Нижнее меню только на основных экранах
+            if (selectedTab >= 0) {
+                WriteWorldBottomBar(
+                    selectedTab = selectedTab,
+                    onTabSelected = onTabSelected
+                )
+            }
         }
 
     ) { innerPadding ->
