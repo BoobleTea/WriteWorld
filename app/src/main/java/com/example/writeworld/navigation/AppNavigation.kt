@@ -22,7 +22,8 @@ import com.example.writeworld.ui.search.SearchScreen
 import com.example.writeworld.ui.details.WorkDetailsScreen
 import com.example.writeworld.ui.reader.ReaderScreen
 import com.example.writeworld.ui.theme.BackgroundColor
-
+import com.example.writeworld.ui.library.LibraryScreen
+import com.example.writeworld.ui.library.LibraryViewModel
 private const val DETAILS_ROUTE = "details/{workId}"
 
 private const val READER_ROUTE =
@@ -34,6 +35,11 @@ fun WriteWorldScreen() {
     val navController = rememberNavController()
 
     val storyViewModel: CreateStoryViewModel = viewModel()
+
+    val libraryViewModel: LibraryViewModel = viewModel()
+
+    val libraryStatuses by
+    libraryViewModel.library.collectAsState()
 
     val repository = AppContainer.workRepository
 
@@ -79,11 +85,20 @@ fun WriteWorldScreen() {
                 HomeScreen()
             }
 
+
             composable(Screen.LIBRARY.route) {
-                PlaceholderScreen(
-                    title = Screen.LIBRARY.title
+
+                LibraryScreen(
+                    libraryViewModel = libraryViewModel,
+
+                    onWorkClick = { workId ->
+                        navController.navigate(
+                            "details/${Uri.encode(workId)}"
+                        )
+                    }
                 )
             }
+
 
             composable(Screen.CREATE.route) {
                 CreateStoryScreen(
@@ -125,11 +140,20 @@ fun WriteWorldScreen() {
                     it.id == workId
                 }
 
+
                 WorkDetailsScreen(
                     work = work,
+
+                    isInLibrary = workId in libraryStatuses,
+
+                    onToggleLibrary = {
+                        libraryViewModel.toggleLibrary(workId)
+                    },
+
                     onBack = {
                         navController.popBackStack()
                     },
+
                     onRead = { chapterIndex ->
                         navController.navigate(
                             "reader/${Uri.encode(workId)}/$chapterIndex"

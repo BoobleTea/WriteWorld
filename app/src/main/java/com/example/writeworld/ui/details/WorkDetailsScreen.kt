@@ -20,6 +20,8 @@ import com.example.writeworld.ui.theme.*
 @Composable
 fun WorkDetailsScreen(
     work: Work?,
+    isInLibrary: Boolean,
+    onToggleLibrary: () -> Unit,
     onBack: () -> Unit,
     onRead: (Int) -> Unit
 ) {
@@ -107,6 +109,28 @@ fun WorkDetailsScreen(
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("Начать чтение")
+        }
+
+        OutlinedButton(
+            onClick = onToggleLibrary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 50.dp),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+
+            Text(
+                text = if (isInLibrary) {
+                    "✓ В библиотеке — убрать"
+                } else {
+                    "+ Добавить в библиотеку"
+                },
+                color = if (isInLibrary) {
+                    AccentLightColor
+                } else {
+                    TextColor
+                }
+            )
         }
 
         Text(
