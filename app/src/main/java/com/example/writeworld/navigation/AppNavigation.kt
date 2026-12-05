@@ -24,10 +24,16 @@ import com.example.writeworld.ui.reader.ReaderScreen
 import com.example.writeworld.ui.theme.BackgroundColor
 import com.example.writeworld.ui.library.LibraryScreen
 import com.example.writeworld.ui.library.LibraryViewModel
+import com.example.writeworld.ui.create.CreateFormatScreen
+import com.example.writeworld.ui.editor.EditorScreen
 private const val DETAILS_ROUTE = "details/{workId}"
 
 private const val READER_ROUTE =
     "reader/{workId}/{chapterIndex}"
+
+private const val CREATE_FORM_ROUTE = "create_form"
+
+private const val EDITOR_ROUTE = "editor/{workId}"
 
 @Composable
 fun WriteWorldScreen() {
@@ -44,6 +50,8 @@ fun WriteWorldScreen() {
     val repository = AppContainer.workRepository
 
     val works by repository.works.collectAsState()
+
+    val drafts by repository.drafts.collectAsState()
 
     val navBackStackEntry by
     navController.currentBackStackEntryAsState()
@@ -86,6 +94,7 @@ fun WriteWorldScreen() {
             }
 
 
+
             composable(Screen.LIBRARY.route) {
 
                 LibraryScreen(
@@ -95,16 +104,106 @@ fun WriteWorldScreen() {
                         navController.navigate(
                             "details/${Uri.encode(workId)}"
                         )
+                    },
+
+                    onEditDraft = { workId ->
+                        navController.navigate(
+                            "editor/${Uri.encode(workId)}"
+                        )
                     }
                 )
             }
 
 
+
+
             composable(Screen.CREATE.route) {
-                CreateStoryScreen(
-                    storyViewModel = storyViewModel
+
+                CreateFormatScreen(
+                    onSelectFormat = { format ->
+
+                        storyViewModel.startNewWork(format)
+
+                        navController.navigate(
+                            CREATE_FORM_ROUTE
+                        )
+                    }
                 )
             }
+
+
+            composable(CREATE_FORM_ROUTE) {
+
+                CreateStoryScreen(
+                    storyViewModel = storyViewModel,
+
+                    onBack = {
+                        navController.popBackStack()
+                    },
+
+                    onNext = { workId ->
+                        navController.navigate(
+                            "editor/${Uri.encode(workId)}"
+                        )
+                    }
+                )
+            }
+
+            composable(
+                route = EDITOR_ROUTE,
+                arguments = listOf(
+                    navArgument("workId") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { entry ->
+
+                val workId = entry.arguments
+                    ?.getString("workId") ?: ""
+
+                val work = storyViewModel.pendingWork
+                    ?.takeIf { it.id == workId }
+                    ?: drafts.firstOrNull {
+                        it.id == workId
+                    }
+
+                EditorScreen(
+                    work = work,
+
+                    onBack = {
+                        navController.popBackStack()
+                    },
+
+                    onSave = { updatedWork ->
+
+                        storyViewModel.saveDraft(updatedWork)
+
+                        libraryViewModel.selectDrafts(true)
+
+                        if (!navController.popBackStack(
+                                Screen.LIBRARY.route,
+                                false
+                            )
+                        ) {
+                            navController.navigate(
+                                Screen.LIBRARY.route
+                            ) {
+
+                                popUpTo(
+                                    navController.graph
+                                        .findStartDestination().id
+                                ) {
+                                    saveState = false
+                                }
+
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    }
+                )
+            }
+
 
             // Новый экран поиска
             composable(Screen.SEARCH.route) {

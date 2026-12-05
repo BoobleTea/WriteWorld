@@ -22,6 +22,97 @@ import com.example.writeworld.ui.theme.*
 @Composable
 fun LibraryScreen(
     libraryViewModel: LibraryViewModel,
+    onWorkClick: (String) -> Unit,
+    onEditDraft: (String) -> Unit
+) {
+
+    val showDrafts by
+    libraryViewModel.showDrafts.collectAsState()
+
+    val drafts by
+    libraryViewModel.drafts.collectAsState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BackgroundColor)
+    ) {
+
+        Text(
+            text = "Моя библиотека",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextColor,
+            modifier = Modifier.padding(
+                start = 20.dp,
+                end = 20.dp,
+                top = 20.dp
+            )
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = 20.dp,
+                    vertical = 12.dp
+                ),
+            horizontalArrangement =
+                Arrangement.spacedBy(8.dp)
+        ) {
+
+            FilterChip(
+                selected = !showDrafts,
+                onClick = {
+                    libraryViewModel.selectDrafts(false)
+                },
+                label = {
+                    Text("Сохранённые")
+                },
+                modifier = Modifier.weight(1f)
+            )
+
+            FilterChip(
+                selected = showDrafts,
+                onClick = {
+                    libraryViewModel.selectDrafts(true)
+                },
+                label = {
+                    Text("Мои произведения")
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+
+            if (showDrafts) {
+
+                DraftsScreen(
+                    drafts = drafts,
+                    onEdit = onEditDraft,
+                    onDelete = libraryViewModel::deleteDraft
+                )
+
+            } else {
+
+                SavedWorksScreen(
+                    libraryViewModel = libraryViewModel,
+                    onWorkClick = onWorkClick
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun SavedWorksScreen(
+    libraryViewModel: LibraryViewModel,
     onWorkClick: (String) -> Unit
 ) {
     val state by libraryViewModel.uiState.collectAsState()
@@ -34,12 +125,6 @@ fun LibraryScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        Text(
-            text = "Моя библиотека",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextColor
-        )
 
         Text(
             text = "Твои сохранённые произведения",

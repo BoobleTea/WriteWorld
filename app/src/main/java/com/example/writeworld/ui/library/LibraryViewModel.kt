@@ -29,6 +29,21 @@ class LibraryViewModel : ViewModel() {
 
     val library = repository.library
 
+    val drafts = repository.drafts
+
+    private val _showDrafts = MutableStateFlow(false)
+
+    val showDrafts = _showDrafts.asStateFlow()
+
+    fun selectDrafts(show: Boolean) {
+        _showDrafts.value = show
+    }
+
+    fun deleteDraft(workId: String) {
+        repository.deleteDraft(workId)
+    }
+
+
     val uiState: StateFlow<LibraryUiState> = combine(
         repository.works,
         repository.library,

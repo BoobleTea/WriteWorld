@@ -4,45 +4,53 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.example.writeworld.data.AppContainer
+import com.example.writeworld.data.model.*
+import java.util.UUID
 
 data class CreateStoryUiState(
     val title: String = "",
     val description: String = "",
-    val selectedType: String = "Книга",
+    val selectedType: WorkType = WorkType.BOOK,
+    val selectedFormat: WorkFormat = WorkFormat.STANDARD,
     val selectedGenre: String = "Не выбран",
-    val resultMessage: String = "",
-    val savedDraftCount: Int = 0
-)
-
-data class StoryDraft(
-    val title: String,
-    val description: String,
-    val type: String,
-    val genre: String
+    val resultMessage: String = ""
 )
 
 class CreateStoryViewModel : ViewModel() {
 
+    private val repository = AppContainer.workRepository
+
     var uiState by mutableStateOf(CreateStoryUiState())
         private set
 
-    private val drafts = mutableListOf<StoryDraft>()
+    // Произведение, которое ещё не сохранено
+    var pendingWork by mutableStateOf<Work?>(null)
+        private set
 
-    fun updateTitle(newTitle: String) {
+    fun startNewWork(format: WorkFormat) {
+        pendingWork = null
+
+        uiState = CreateStoryUiState(
+            selectedFormat = format
+        )
+    }
+
+    fun updateTitle(value: String) {
         uiState = uiState.copy(
-            title = newTitle,
+            title = value,
             resultMessage = ""
         )
     }
 
-    fun updateDescription(newDescription: String) {
+    fun updateDescription(value: String) {
         uiState = uiState.copy(
-            description = newDescription,
+            description = value,
             resultMessage = ""
         )
     }
 
-    fun selectType(type: String) {
+    fun selectType(type: WorkType) {
         uiState = uiState.copy(
             selectedType = type,
             resultMessage = ""
@@ -71,28 +79,49 @@ class CreateStoryViewModel : ViewModel() {
         }
     }
 
-    fun saveDraft() {
+    fun prepareDraft(): String? {
+
         val error = validateForm()
 
         if (error != null) {
             uiState = uiState.copy(
                 resultMessage = error
             )
-            return
+            return null
         }
 
-        val draft = StoryDraft(
+        val id = pendingWork?.id
+            ?: "draft_${UUID.randomUUID()}"
+
+        val chapters = pendingWork?.chapters
+            ?: listOf(
+                Chapter(
+                    id = UUID.randomUUID().toString(),
+                    number = 1,
+                    title = "Глава 1",
+                    content = ""
+                )
+            )
+
+        pendingWork = Work(
+            id = id,
             title = uiState.title.trim(),
+            author = "Я",
             description = uiState.description.trim(),
+            genre = uiState.selectedGenre,
             type = uiState.selectedType,
-            genre = uiState.selectedGenre
+            format = uiState.selectedFormat,
+            chapters = chapters
         )
 
-        drafts.add(draft)
+        return id
+    }
 
-        uiState = uiState.copy(
-            resultMessage = "Черновик сохранён в памяти приложения!",
-            savedDraftCount = drafts.size
-        )
+    fun saveDraft(work: Work) {
+        repository.saveDraft(work)
+
+        if (pendingWork?.id == work.id) {
+            pendingWork = null
+        }
     }
 }

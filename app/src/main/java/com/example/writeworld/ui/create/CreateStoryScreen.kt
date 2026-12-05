@@ -1,56 +1,30 @@
 package com.example.writeworld.ui.create
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.writeworld.ui.theme.AccentColor
-import com.example.writeworld.ui.theme.BackgroundColor
-import com.example.writeworld.ui.theme.SecondaryTextColor
-import com.example.writeworld.ui.theme.TextColor
+import com.example.writeworld.data.model.WorkType
+import com.example.writeworld.ui.theme.*
 
 @Composable
 fun CreateStoryScreen(
-    storyViewModel: CreateStoryViewModel = viewModel()
+    storyViewModel: CreateStoryViewModel,
+    onBack: () -> Unit,
+    onNext: (String) -> Unit
 ) {
     val state = storyViewModel.uiState
-
 
     var genreExpanded by remember {
         mutableStateOf(false)
     }
-
-    val storyTypes = listOf(
-        "Книга", "Рассказ", "Фанфик", "Статья"
-    )
 
     val genres = listOf(
         "Фэнтези",
@@ -67,11 +41,15 @@ fun CreateStoryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundColor)
-            .verticalScroll(rememberScrollState())
             .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+
+        TextButton(onClick = onBack) {
+            Text("← Назад")
+        }
 
         Text(
             text = "Новое произведение",
@@ -81,27 +59,22 @@ fun CreateStoryScreen(
         )
 
         Text(
-            text = "Дайте своей истории начало",
-            fontSize = 15.sp,
-            color = SecondaryTextColor
+            text = "Формат: ${state.selectedFormat.title}",
+            color = AccentLightColor,
+            fontSize = 15.sp
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
 
         Text(
             text = "Название",
             fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TextColor
+            fontWeight = FontWeight.SemiBold
         )
 
         OutlinedTextField(
             value = state.title,
-            onValueChange = {
-                storyViewModel.updateTitle(it)
-            },
+            onValueChange = storyViewModel::updateTitle,
             placeholder = {
-                Text("Введите название произведения")
+                Text("Название произведения")
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -111,26 +84,28 @@ fun CreateStoryScreen(
         Text(
             text = "Тип произведения",
             fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TextColor
+            fontWeight = FontWeight.SemiBold
         )
 
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            storyTypes.chunked(2).forEach { types ->
+            WorkType.entries.chunked(2).forEach { types ->
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement =
+                        Arrangement.spacedBy(12.dp)
                 ) {
                     types.forEach { type ->
+
                         FilterChip(
                             selected = state.selectedType == type,
                             onClick = {
                                 storyViewModel.selectType(type)
                             },
                             label = {
-                                Text(type)
+                                Text(type.title)
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
@@ -143,8 +118,7 @@ fun CreateStoryScreen(
         Text(
             text = "Жанр",
             fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TextColor
+            fontWeight = FontWeight.SemiBold
         )
 
         Box {
@@ -155,10 +129,7 @@ fun CreateStoryScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text(
-                    text = "${state.selectedGenre}  ▾",
-                    modifier = Modifier.padding(6.dp)
-                )
+                Text("${state.selectedGenre}  ▾")
             }
 
             DropdownMenu(
@@ -168,6 +139,7 @@ fun CreateStoryScreen(
                 }
             ) {
                 genres.forEach { genre ->
+
                     DropdownMenuItem(
                         text = { Text(genre) },
                         onClick = {
@@ -182,15 +154,13 @@ fun CreateStoryScreen(
         Text(
             text = "Описание",
             fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TextColor
+            fontWeight = FontWeight.SemiBold
         )
 
         OutlinedTextField(
             value = state.description,
-            onValueChange = {
-                storyViewModel.updateDescription(it)
-            },
+            onValueChange =
+                storyViewModel::updateDescription,
             placeholder = {
                 Text("О чём будет ваше произведение?")
             },
@@ -202,40 +172,30 @@ fun CreateStoryScreen(
 
         Button(
             onClick = {
-                storyViewModel.saveDraft()
+                val workId = storyViewModel.prepareDraft()
+
+                if (workId != null) {
+                    onNext(workId)
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccentColor,
-                contentColor = BackgroundColor
-            )
+                .heightIn(min = 54.dp),
+            shape = RoundedCornerShape(14.dp)
         ) {
             Text(
-                text = "Сохранить черновик",
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
+                text = "Перейти к редактору",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
             )
         }
 
         if (state.resultMessage.isNotEmpty()) {
             Text(
                 text = state.resultMessage,
-                color = AccentColor,
+                color = MaterialTheme.colorScheme.error,
                 fontSize = 14.sp
             )
         }
-
-        if (state.savedDraftCount > 0) {
-            Text(
-                text = "Черновиков в памяти: ${state.savedDraftCount}",
-                color = SecondaryTextColor,
-                fontSize = 13.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
     }
 }
