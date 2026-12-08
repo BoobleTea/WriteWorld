@@ -1,47 +1,60 @@
-
 package com.example.writeworld.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.writeworld.data.model.Work
 import com.example.writeworld.ui.components.BookCard
 import com.example.writeworld.ui.components.ContinueReadingCard
-import com.example.writeworld.ui.theme.AccentColor
-import com.example.writeworld.ui.theme.AvatarColor
-import com.example.writeworld.ui.theme.BackgroundColor
-import com.example.writeworld.ui.theme.CardColor
-import com.example.writeworld.ui.theme.SecondaryTextColor
-import com.example.writeworld.ui.theme.TextColor
+import com.example.writeworld.ui.theme.*
 
 @Composable
-fun HomeScreen() {
-    var searchText by rememberSaveable { mutableStateOf("") }
+fun HomeScreen(
+    works: List<Work>,
+    lastReadWorkId: String?,
+    lastReadChapter: Int,
+    onSearch: (String) -> Unit,
+    onWorkClick: (String) -> Unit,
+    onContinueReading: (String, Int) -> Unit
+) {
+    var searchText by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    val focusManager = LocalFocusManager.current
+
+    val lastReadWork = works.firstOrNull {
+        it.id == lastReadWorkId &&
+                it.chapters.isNotEmpty()
+    }
+
+    val currentWork = lastReadWork
+        ?: works.firstOrNull {
+            it.chapters.isNotEmpty()
+        }
+
+    fun submitSearch() {
+        focusManager.clearFocus()
+        onSearch(searchText.trim())
+    }
 
     Column(
         modifier = Modifier
@@ -95,71 +108,90 @@ fun HomeScreen() {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        BasicTextField(
+        // Рабочий поиск
+        OutlinedTextField(
             value = searchText,
             onValueChange = { searchText = it },
+            modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            textStyle = androidx.compose.ui.text.TextStyle(
-                color = TextColor,
-                fontSize = 16.sp
-            ),
-            decorationBox = { innerTextField ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            CardColor,
-                            RoundedCornerShape(14.dp)
-                        )
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            shape = RoundedCornerShape(14.dp),
+            placeholder = {
+                Text(
+                    text = "Название, автор или жанр",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            trailingIcon = {
+                TextButton(
+                    onClick = { submitSearch() }
                 ) {
-                    Text(
-                        text = "⌕",
-                        fontSize = 24.sp,
-                        color = AccentColor
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (searchText.isEmpty()) {
-                            Text(
-                                text = "Название, автор или жанр...",
-                                color = SecondaryTextColor,
-                                fontSize = 15.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        innerTextField()
-                    }
+                    Text("Найти")
                 }
+            },
+            keyboardOptions = KeyboardOptions(
+                imeAction = ImeAction.Search
+            ),
+            keyboardActions = KeyboardActions(
+                onSearch = { submitSearch() }
+            )
+        )
+
+        Spacer(modifier = Modifier.height(30.dp))
+
+        if (currentWork != null) {
+
+            val chapterIndex = if (lastReadWork != null) {
+                lastReadChapter.coerceIn(
+                    0,
+                    currentWork.chapters.lastIndex
+                )
+            } else {
+                0
             }
+
+            Text(
+                text = if (lastReadWork != null) {
+                    "Продолжить чтение"
+                } else {
+                    "Начни читать"
+                },
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextColor
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ContinueReadingCard(
+                work = currentWork,
+                chapterIndex = chapterIndex,
+                hasStarted = lastReadWork != null,
+                onRead = {
+                    onContinueReading(
+                        currentWork.id,
+                        chapterIndex
+                    )
+                }
+            )
+
+            Spacer(modifier = Modifier.height(30.dp))
+        }
+
+        PopularBooksSection(
+            works = works,
+            onWorkClick = onWorkClick
         )
-
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Text(
-            text = "Продолжить чтение",
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextColor
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        ContinueReadingCard()
-
-        Spacer(modifier = Modifier.height(30.dp))
-
-        PopularBooksSection()
     }
 }
 
 @Composable
-fun PopularBooksSection() {
+private fun PopularBooksSection(
+    works: List<Work>,
+    onWorkClick: (String) -> Unit
+) {
     Column {
+
         Text(
             text = "Популярные произведения",
             color = TextColor,
@@ -175,33 +207,36 @@ fun PopularBooksSection() {
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            BookCard(
-                title = "Тёмный лес",
-                genre = "Фэнтези",
-                emoji = "🌲",
-                coverColor = Color(0xFF1E4A52)
-            )
+            works.forEach { work ->
 
-            BookCard(
-                title = "За гранью",
-                genre = "Фантастика",
-                emoji = "🌌",
-                coverColor = Color(0xFF255B66)
-            )
+                val emoji = when (work.genre) {
+                    "Фэнтези" -> "🌲"
+                    "Фантастика" -> "🌌"
+                    "Романтика" -> "🌙"
+                    "Детектив" -> "🔍"
+                    else -> "📖"
+                }
 
-            BookCard(
-                title = "Лунный свет",
-                genre = "Романтика",
-                emoji = "🌸",
-                coverColor = Color(0xFF2D6B73)
-            )
+                val coverColor = when (work.genre) {
+                    "Фэнтези" -> Color(0xFF1E4A52)
+                    "Фантастика" -> Color(0xFF255B66)
+                    "Романтика" -> Color(0xFF2D6B73)
+                    else -> CoverColor
+                }
 
-            BookCard(
-                title = "Закулисье",
-                genre = "Детектив",
-                emoji = "🔍",
-                coverColor = Color(0xFF183B42)
-            )
+                Box(
+                    modifier = Modifier.clickable {
+                        onWorkClick(work.id)
+                    }
+                ) {
+                    BookCard(
+                        title = work.title,
+                        genre = work.genre,
+                        emoji = emoji,
+                        coverColor = coverColor
+                    )
+                }
+            }
         }
     }
 }

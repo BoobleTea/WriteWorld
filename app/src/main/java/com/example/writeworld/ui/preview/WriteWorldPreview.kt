@@ -9,6 +9,8 @@ import com.example.writeworld.navigation.WriteWorldScaffold
 import com.example.writeworld.ui.home.HomeScreen
 import com.example.writeworld.ui.theme.BackgroundColor
 import com.example.writeworld.ui.theme.WriteWorldTheme
+import androidx.compose.runtime.remember
+import com.example.writeworld.data.repository.FakeWorkRepository
 
 @Preview(
     name = "Маленький телефон",
@@ -40,21 +42,37 @@ import com.example.writeworld.ui.theme.WriteWorldTheme
     showSystemUi = false
 )
 
+
 @Composable
 fun WriteWorldAdaptivePreview() {
+
+    val previewWorks = remember {
+        FakeWorkRepository().works.value
+    }
+
     WriteWorldTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(BackgroundColor)
         ) {
+
             WriteWorldScaffold(
                 selectedTab = 0,
                 onTabSelected = {}
             ) {
-                HomeScreen()
+
+                HomeScreen(
+                    works = previewWorks,
+                    lastReadWorkId = "work_1",
+                    lastReadChapter = 0,
+                    onSearch = {},
+                    onWorkClick = {},
+                    onContinueReading = { _, _ -> }
+                )
             }
         }
     }
 }
+
 

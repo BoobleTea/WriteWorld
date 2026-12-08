@@ -13,9 +13,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.writeworld.ui.theme.*
+import com.example.writeworld.data.model.Work
+import com.example.writeworld.data.model.WorkFormat
 
 @Composable
-fun ContinueReadingCard() {
+fun ContinueReadingCard(
+    work: Work,
+    chapterIndex: Int,
+    hasStarted: Boolean,
+    onRead: () -> Unit
+) {
+    val totalChapters = work.chapters.size
+
+    val progress = if (hasStarted && totalChapters > 0) {
+        ((chapterIndex + 1).toFloat() / totalChapters)
+            .coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -30,7 +46,7 @@ fun ContinueReadingCard() {
         ) {
             Box(
                 modifier = Modifier
-                    .width(90.dp)
+                    .width(85.dp)
                     .height(125.dp)
                     .background(
                         CoverColor,
@@ -39,41 +55,47 @@ fun ContinueReadingCard() {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "📖",
-                    fontSize = 36.sp
+                    text = if (
+                        work.format == WorkFormat.EXTENDED
+                    ) "✦" else "📖",
+                    fontSize = 36.sp,
+                    color = AccentLightColor
                 )
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = "Забытый мир",
-                    color = TextColor,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
+                    text = work.title,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextColor
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Автор: Чокопай",
+                    text = work.author,
                     color = SecondaryTextColor,
-                    fontSize = 13.sp
+                    fontSize = 14.sp
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Фэнтези · Глава 7",
-                    color = AccentColor,
+                    text = if (hasStarted) {
+                        "Глава ${chapterIndex + 1} из $totalChapters"
+                    } else {
+                        "Глав: $totalChapters"
+                    },
+                    color = AccentLightColor,
                     fontSize = 13.sp
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
-
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Box(
                     modifier = Modifier
@@ -86,7 +108,7 @@ fun ContinueReadingCard() {
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.32f)
+                            .fillMaxWidth(progress)
                             .fillMaxHeight()
                             .background(
                                 AccentColor,
@@ -95,36 +117,40 @@ fun ContinueReadingCard() {
                     )
                 }
 
+                if (hasStarted) {
+                    Spacer(modifier = Modifier.height(5.dp))
 
-                Spacer(modifier = Modifier.height(5.dp))
-
-                Text(
-                    text = "32% прочитано",
-                    color = SecondaryTextColor,
-                    fontSize = 12.sp
-                )
+                    Text(
+                        text = "Последняя открытая глава",
+                        color = SecondaryTextColor,
+                        fontSize = 11.sp
+                    )
+                }
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-            onClick = {
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccentColor,
-                contentColor = TextColor
-            ),
+            onClick = onRead,
+            enabled = totalChapters > 0,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(
-                text = "Продолжить чтение",
+                text = if (hasStarted) {
+                    "Продолжить чтение"
+                } else {
+                    "Начать чтение"
+                },
                 fontWeight = FontWeight.Bold
             )
         }
     }
 }
+
 
 @Composable
 fun BookCard(

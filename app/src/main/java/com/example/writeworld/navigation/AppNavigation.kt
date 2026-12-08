@@ -26,6 +26,8 @@ import com.example.writeworld.ui.library.LibraryScreen
 import com.example.writeworld.ui.library.LibraryViewModel
 import com.example.writeworld.ui.create.CreateFormatScreen
 import com.example.writeworld.ui.editor.EditorScreen
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.writeworld.ui.search.SearchViewModel
 private const val DETAILS_ROUTE = "details/{workId}"
 
 private const val READER_ROUTE =
@@ -43,6 +45,16 @@ fun WriteWorldScreen() {
     val storyViewModel: CreateStoryViewModel = viewModel()
 
     val libraryViewModel: LibraryViewModel = viewModel()
+
+    val searchViewModel: SearchViewModel = viewModel()
+
+    var lastReadWorkId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var lastReadChapter by rememberSaveable {
+        mutableIntStateOf(0)
+    }
 
     val libraryStatuses by
     libraryViewModel.library.collectAsState()
@@ -89,9 +101,48 @@ fun WriteWorldScreen() {
             modifier = Modifier.fillMaxSize()
         ) {
 
+
             composable(Screen.HOME.route) {
-                HomeScreen()
+
+                HomeScreen(
+                    works = works,
+                    lastReadWorkId = lastReadWorkId,
+                    lastReadChapter = lastReadChapter,
+
+                    onSearch = { query ->
+
+                        searchViewModel.clearSearch()
+                        searchViewModel.updateQuery(query)
+
+                        navController.navigate(
+                            Screen.SEARCH.route
+                        ) {
+                            popUpTo(
+                                navController.graph
+                                    .findStartDestination().id
+                            ) {
+                                saveState = true
+                            }
+
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+
+                    onWorkClick = { workId ->
+                        navController.navigate(
+                            "details/${Uri.encode(workId)}"
+                        )
+                    },
+
+                    onContinueReading = { workId, chapterIndex ->
+                        navController.navigate(
+                            "reader/${Uri.encode(workId)}/$chapterIndex"
+                        )
+                    }
+                )
             }
+
 
 
 
@@ -205,9 +256,12 @@ fun WriteWorldScreen() {
             }
 
 
-            // Новый экран поиска
+
             composable(Screen.SEARCH.route) {
+
                 SearchScreen(
+                    searchViewModel = searchViewModel,
+
                     onWorkClick = { workId ->
                         navController.navigate(
                             "details/${Uri.encode(workId)}"
@@ -215,6 +269,7 @@ fun WriteWorldScreen() {
                     }
                 )
             }
+
 
             composable(Screen.PROFILE.route) {
                 PlaceholderScreen(
@@ -283,14 +338,20 @@ fun WriteWorldScreen() {
                 val work = works.firstOrNull {
                     it.id == workId
                 }
-
                 ReaderScreen(
                     work = work,
                     initialChapter = chapterIndex,
+
                     onBack = {
                         navController.popBackStack()
+                    },
+
+                    onChapterChanged = { index ->
+                        lastReadWorkId = workId
+                        lastReadChapter = index
                     }
                 )
+
             }
         }
     }

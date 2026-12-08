@@ -19,7 +19,8 @@ import com.example.writeworld.ui.theme.*
 fun ReaderScreen(
     work: Work?,
     initialChapter: Int,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onChapterChanged: (Int) -> Unit = {}
 ) {
     if (work == null || work.chapters.isEmpty()) {
         Column(
@@ -51,7 +52,8 @@ fun ReaderScreen(
 
     val scrollState = rememberScrollState()
 
-    LaunchedEffect(chapterIndex) {
+    LaunchedEffect(work.id, chapterIndex) {
+        onChapterChanged(chapterIndex)
         scrollState.scrollTo(0)
     }
 
